@@ -2,6 +2,10 @@
 
 A Model Context Protocol (MCP) server for fetching Instagram posts using Chrome's existing login session.
 
+<a href="https://glama.ai/mcp/servers/g28gwod2z7">
+  <img width="380" height="200" src="https://glama.ai/mcp/servers/g28gwod2z7/badge" alt="Instagram Server MCP server" />
+</a>
+
 ## Features
 
 - Modular architecture with clear separation of concerns
