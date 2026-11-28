@@ -2,7 +2,7 @@
  * Core MCP module exports
  */
 
-export * from './server.js';
+export { Server } from './server.js';
 export * from './stdio.js';
 export * from '../types/mcp.js';
 export * from '../utils/errors.js';

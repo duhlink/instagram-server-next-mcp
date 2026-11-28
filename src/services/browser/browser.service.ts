@@ -2,7 +2,7 @@ import * as puppeteer from 'puppeteer';
 import * as path from 'path';
 import * as os from 'os';
 import * as fs from 'fs';
-import type { ProcessDescriptor } from 'ps-list';
+import { execSync } from 'child_process';
 import { IBrowserService, IBrowserConfig, INavigationOptions } from './types.js';
 import { BrowserError } from '../../core/utils/errors.js';
 import { ConfigManager } from '../../core/utils/config.js';
@@ -38,8 +38,6 @@ export class BrowserService implements IBrowserService {
         '--disable-notifications',
         '--disable-popup-blocking',
         '--disable-web-security',
-        '--disable-extensions-except=/path/to/extension',
-        '--load-extension=/path/to/extension',
         '--remote-debugging-port=9222',
         '--no-first-run',
         '--no-default-browser-check',
@@ -107,43 +105,27 @@ export class BrowserService implements IBrowserService {
 
   private async isChromeRunning(): Promise<boolean> {
     try {
-      const processes = await import('ps-list');
-      const chromeProcesses = (await processes.default()).filter(p => 
-        p.name?.toLowerCase().includes('chrome') &&
-        p.cmd?.includes('--remote-debugging-port')
-      );
-      return chromeProcesses.length > 0;
-    } catch (error) {
+      if (process.platform !== 'win32') {
+        const out = execSync('pgrep -f "remote-debugging-port=9222"', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+        return out.length > 0;
+      }
+      return false;
+    } catch {
       return false;
     }
   }
 
   private async killChromeProcesses(): Promise<void> {
     try {
-      const processes = await import('ps-list');
-      const chromeProcesses = (await processes.default()).filter(p => 
-        p.name?.toLowerCase().includes('chrome') &&
-        p.cmd?.includes('--remote-debugging-port')
-      );
-      
-      for (const proc of chromeProcesses) {
-        try {
-          if (process.platform === 'win32') {
-            const { taskkill } = await import('taskkill');
-            await taskkill([proc.pid], {
-              force: true,
-              tree: true
-            });
-          } else {
-            process.kill(proc.pid, 'SIGKILL');
-          }
-        } catch (killError) {
-          console.warn(`Failed to kill Chrome process ${proc.pid}:`, killError);
+      if (process.platform !== 'win32') {
+        const out = execSync('pgrep -f "remote-debugging-port=9222"', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+        for (const pidStr of out.split(/\s+/).filter(Boolean)) {
+          try {
+            process.kill(Number(pidStr), 'SIGKILL');
+          } catch {}
         }
       }
-    } catch (error) {
-      console.error('Error killing Chrome processes:', error);
-    }
+    } catch {}
   }
 
   public async initialize(): Promise<void> {
@@ -179,18 +161,7 @@ export class BrowserService implements IBrowserService {
             
             // Kill any running Chrome processes if connection fails
             if (error instanceof Error && error.message.includes('not on debug port')) {
-              const processes = await import('ps-list');
-              const chromeProcesses = (await processes.default()).filter(p => 
-                p.name?.toLowerCase().includes('chrome')
-              );
-              
-              for (const proc of chromeProcesses) {
-                try {
-                  process.kill(proc.pid);
-                } catch (killError) {
-                  console.warn(`Failed to kill Chrome process ${proc.pid}:`, killError);
-                }
-              }
+              await this.killChromeProcesses();
             }
 
             // Exponential backoff

@@ -122,8 +122,8 @@ export class InstagramMCPServer {
         return {
           content: [
             {
-              type: 'json',
-              json: {
+              type: 'text',
+              text: JSON.stringify({
                 posts,
                 pagination: {
                   currentBatch: {
@@ -134,7 +134,7 @@ export class InstagramMCPServer {
                   nextStartFrom: (args.startFrom || 0) + posts.length,
                   hasMore: posts.length === 3
                 }
-              }
+              }, null, 2)
             }
           ]
         };
