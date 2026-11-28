@@ -10,6 +10,14 @@ export class Server {
     this.handlers.set(schema.type, handler);
   }
 
+  getConfig() {
+    return this.config;
+  }
+
+  getHandler(method: string) {
+    return this.handlers.get(method);
+  }
+
   async connect(transport: any) {
     // Implementation to handle incoming requests
   }
